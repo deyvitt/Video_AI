@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiT + MoE Video Generator Architecture Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.7;
+            color: var(--dark);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .report-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.95;
+            font-weight: 300;
+        }
+
+        .header .meta {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 50px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title .icon {
+            font-size: 2rem;
+        }
+
+        .subsection {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .subsection h3 {
+            font-size: 1.3rem;
+            color: var(--dark);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .highlight-box.danger {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-color: var(--danger);
+        }
+
+        .highlight-box.success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-color: var(--success);
+        }
+
+        .highlight-box h4 {
+            color: var(--dark);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: var(--light);
+        }
+
+        .code-block {
+            background: var(--dark);
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin: 20px 0;
+            line-height: 1.6;
+        }
+
+        .code-block .comment {
+            color: #94a3b8;
+        }
+
+        .code-block .keyword {
+            color: #60a5fa;
+        }
+
+        .code-block .string {
+            color: #34d399;
+        }
+
+        .flow-diagram {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 2px;
+        }
+
+        .tag.blue { background: #dbeafe; color: #1e40af; }
+        .tag.green { background: #d1fae5; color: #065f46; }
+        .tag.yellow { background: #fef3c7; color: #92400e; }
+        .tag.red { background: #fee2e2; color: #991b1b; }
+        .tag.purple { background: #f3e8ff; color: #6b21a8; }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 25px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h4 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .cost-breakdown {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+        }
+
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .cost-item:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary);
+            padding-top: 20px;
+            border-top: 2px solid var(--primary);
+            margin-top: 10px;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 24px;
+            top: 40px;
+            bottom: -30px;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .timeline-item:last-child::before {
+            display: none;
+        }
+
+        .timeline-marker {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .timeline-content {
+            flex: 1;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .timeline-content h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        ul {
+            margin-left: 25px;
+            margin-top: 10px;
+        }
+
+        ul li {
+            margin-bottom: 8px;
+        }
+
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .footer a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .content {
+                padding: 25px;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .meta {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+
+        .mermaid {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Report Card -->
+        <div class="report-card">
+            <!-- Header -->
+            <div class="header">
+                <h1>🎬 DiT + MoE Video Generator Architecture</h1>
+                <p class="subtitle">Complete Technical Blueprint for Production-Ready Video Generation Systems</p>
+                <div class="meta">
+                    <div class="meta-item">📅 <span>March 2026</span></div>
+                    <div class="meta-item">📊 <span>Version 1.0</span></div>
+                    <div class="meta-item">⏱️ <span>Reading Time: 45 min</span></div>
+                    <div class="meta-item">🔬 <span>Research Grade</span></div>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Executive Summary -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">📋</span>
+                        Executive Summary
+                    </h2>
+                    <div class="subsection">
+                        <p>This report provides a comprehensive architectural blueprint for building a state-of-the-art video generation system using <strong>Diffusion Transformers (DiT)</strong> with <strong>Mixture of Experts (MoE)</strong>. Based on extensive technical discussions, this document clarifies common misconceptions and provides production-ready guidance.</p>
+                        
+                        <div class="highlight-box success">
+                            <h4>✅ Key Findings</h4>
+                            <ul>
+                                <li><strong>Architecture Symmetry:</strong> Same model architecture for training and inference; only execution context differs</li>
+                                <li><strong>Checkpoint Semantics:</strong> Training writes, Inference reads (read-only)</li>
+                                <li><strong>MoE Integration:</strong> Experts specialize by feature type, NOT by frame/location</li>
+                                <li><strong>V-JEPA Role:</strong> Optional pre-training for representation learning; marginal gains for generation</li>
+                                <li><strong>VAE Essential:</strong> 384:1 compression makes Transformer processing feasible</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Architecture Overview -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">🏗️</span>
+                        Architecture Overview
+                    </h2>
+                    
+                    <div class="flow-diagram">
+                        <div class="mermaid">
+graph TD
+    Video["🎬 Raw Video"] --> VAE_Enc["📦 VAE Encoder"]
+    Text["📝 Text Prompt"] --> Tokenizer["🔤 Tokenizer"]
+    Audio["🎵 Audio"] --> AudioTok["🎵 Audio Tokenizer"]
+    
+    VAE_Enc --> Latents["✨ Latents"]
+    Tokenizer --> TextEmb["🔗 Text Embedding"]
+    AudioTok --> AudioEmb["🔗 Audio Embedding"]
+    
+    Latents --> PatchEmb["🔗 Patch Embedding"]
+    PatchEmb --> DiT["🎯 DiT + MoE Backbone"]
+    TextEmb --> DiT
+    AudioEmb --> DiT
+    
+    DiT --> Train["⚙️ Training<br/>Backprop + Checkpoint"]
+    DiT --> Infer["🚀 Inference<br/>Sampling + Decode"]
+    
+    Train --> CKPT["💾 Checkpoint"]
+    CKPT --> Infer
+    Infer --> VAE_Dec["📦 VAE Decoder"]
+    VAE_Dec --> Output["🎬 Generated Video"]
+    
+    classDef blue fill:#e3f2fd,stroke:#1565c0
+    classDef yellow fill:#fff9c4,stroke:#f9a825
+    classDef purple fill:#f3e5f5,stroke:#6a1b9a
+    classDef red fill:#ffebee,stroke:#c62828
+    classDef green fill:#c8e6c9,stroke:#1b5e20
+    
+    class Video,Text,Audio blue
+    class VAE_Enc,Tokenizer,AudioTok,Latents yellow
+    class PatchEmb,TextEmb,AudioEmb purple
+    class DiT,Train,Infer,CKPT red
+    class VAE_Dec,Output green
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <h4>📥 Input Modalities</h4>
+                            <ul>
+                                <li><strong>Video:</strong> T×H×W×C (e.g., 16×256×256×3)</li>
+                                <li><strong>Text:</strong> Natural language prompts</li>
+                                <li><strong>Audio:</strong> Optional waveform (44.1kHz)</li>
+                            </ul>
+                            <div style="margin-top: 15px;">
+                                <span class="tag blue">Video</span>
+                                <span class="tag green">Text</span>
+                                <span class="tag yellow">Audio</span>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h4>🔧 Core Components</h4>
+                            <ul>
+                                <li><strong>VAE:</strong> 384:1 compression</li>
+                                <li><strong>DiT:</strong> 28 Transformer blocks</li>
+                                <li><strong>MoE:</strong> 8 experts, Top-2 routing</li>
+                                <li><strong>V-JEPA:</strong> Optional pre-training</li>
+                            </ul>
+                            <div style="margin-top: 15px;">
+                                <span class="tag purple">VAE</span>
+                                <span class="tag red">DiT</span>
+                                <span class="tag yellow">MoE</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Component Deep Dive -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">🔬</span>
+                        Component Deep Dive
+                    </h2>
+
+                    <!-- VAE -->
+                    <div class="subsection">
+                        <h3>📦 1. Variational Autoencoder (VAE)</h3>
+                        <p>The VAE compresses raw video into manageable latent representations, enabling feasible Transformer processing.</p>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th>Function</th>
+                                    <th>Input → Output</th>
+                                    <th>Trainable in DiT?</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Encoder</strong></td>
+                                    <td>Compress video to latents</td>
+                                    <td>16×256×256×3 → 2×32×32×4</td>
+                                    <td>❌ Frozen</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Latent Space</strong></td>
+                                    <td>Bottleneck representation</td>
+                                    <td>z = μ + σ·ε</td>
+                                    <td>❌ Fixed</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Decoder</strong></td>
+                                    <td>Reconstruct video from latents</td>
+                                    <td>2×32×32×4 → 16×256×256×3</td>
+                                    <td>❌ Frozen</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="highlight-box">
+                            <h4>⚠️ Critical Insight</h4>
+                            <p>VAE is <strong>pre-trained separately</strong> and <strong>frozen</strong> during DiT training. The VAE bottleneck often limits final video quality more than the DiT backbone itself.</p>
+                        </div>
+                    </div>
+
+                    <!-- MoE -->
+                    <div class="subsection">
+                        <h3>🔀 2. Mixture of Experts (MoE)</h3>
+                        <p>MoE enables sparse activation, providing "larger model" capacity with "smaller model" compute costs.</p>
+
+                        <div class="highlight-box danger">
+                            <h4>❌ Common Misconception CORRECTED</h4>
+                            <p><strong>MoE experts do NOT specialize by frame numbers or temporal position.</strong></p>
+                            <p><strong>✅ Experts specialize by FEATURE TYPE:</strong></p>
+                            <ul>
+                                <li>Expert 1: Motion vectors & dynamic patterns</li>
+                                <li>Expert 2: Human faces & bodies</li>
+                                <li>Expert 3: Backgrounds & scenery</li>
+                                <li>Expert 4: Fine textures (fur, fabric, water)</li>
+                                <li>Expert 5: Large objects (vehicles, buildings)</li>
+                                <li>Expert 6: Lighting, shadows, reflections</li>
+                                <li>Expert 7: Text, signs, OCR elements</li>
+                                <li>Expert 8: Edge cases & rare patterns</li>
+                            </ul>
+                        </div>
+
+                        <div class="flow-diagram">
+                            <div class="mermaid">
+graph LR
+    Token["Token<br/>(any frame/location)"] --> Router["🚦 Router"]
+    Router --> Scores["Expert Scores<br/>Softmax"]
+    Scores --> TopK["✅ Top-2 Selection"]
+    TopK --> E1["Expert 1"]
+    TopK --> E2["Expert 2"]
+    E1 & E2 --> Combine["🔀 Weighted Sum"]
+    Combine --> Output["Output Token"]
+    
+    classDef orange fill:#fff3e0,stroke:#ef6c00
+    class Router,Scores,TopK,E1,E2,Combine orange
+                            </div>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Aspect</th>
+                                    <th>Dense DiT</th>
+                                    <th>MoE DiT</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Parameters</strong></td>
+                                    <td>1B total</td>
+                                    <td>8B total (2B active)</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>VRAM Required</strong></td>
+                                    <td>4 GB</td>
+                                    <td>16 GB (all experts loaded)</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Compute per Token</strong></td>
+                                    <td>1× MLP</td>
+                                    <td>2× MLP (Top-2 of 8)</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Speed</strong></td>
+                                    <td>Baseline</td>
+                                    <td>3-5× faster at same quality</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- V-JEPA -->
+                    <div class="subsection">
+                        <h3>🧠 3. V-JEPA (Optional Pre-Training)</h3>
+                        <p>V-JEPA learns video representations through latent prediction, but provides marginal gains for generation tasks.</p>
+
+                        <div class="highlight-box">
+                            <h4>📊 Why V-JEPA Gains Are Marginal</h4>
+                            <ul>
+                                <li><strong>Understanding ≠ Generating:</strong> V-JEPA learns representations, not pixel synthesis</li>
+                                <li><strong>VAE Bottleneck:</strong> Visual quality limited by decoder, not encoder understanding</li>
+                                <li><strong>Diffusion Already Learns:</strong> DiT implicitly learns world models through noise prediction</li>
+                                <li><strong>Extra Complexity:</strong> +30-50% training time for ~10% quality improvement</li>
+                            </ul>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Use V-JEPA If...</th>
+                                    <th>Skip V-JEPA If...</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>✅ Robotics/Planning tasks</td>
+                                    <td>❌ Commercial video generation</td>
+                                </tr>
+                                <tr>
+                                    <td>✅ Low-data regimes (&lt;1M clips)</td>
+                                    <td>❌ Text-to-Video focus</td>
+                                </tr>
+                                <tr>
+                                    <td>✅ Research on world models</td>
+                                    <td>❌ Limited engineering resources</td>
+                                </tr>
+                                <tr>
+                                    <td>✅ Analysis tasks (not generation)</td>
+                                    <td>❌ Fast iteration needed</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- DiT Backbone -->
+                    <div class="subsection">
+                        <h3>🎯 4. DiT Backbone (28 Transformer Blocks)</h3>
+                        <p>The core generative engine that processes latents and predicts noise for diffusion.</p>
+
+                        <div class="flow-diagram">
+                            <div class="mermaid">
+graph TB
+    subgraph Block["Transformer Block (×28)"]
+        SA["Self-Attention<br/>Spatiotemporal"]
+        CATxt["Cross-Attention<br/>Text Conditioning"]
+        CAAud["Cross-Attention<br/>Audio Conditioning"]
+        MoE["MoE FFN<br/>Router + Top-2 Experts"]
+    end
+    
+    Input["Combined Embeddings"] --> SA
+    SA --> CATxt
+    CATxt --> CAAud
+    CAAud --> MoE
+    MoE --> Output["To Next Block"]
+    
+    classDef red fill:#ffebee,stroke:#c62828
+    class Block,SA,CATxt,CAud,MoE red
+                            </div>
+                        </div>
+
+                        <p><strong>Each Block Contains:</strong></p>
+                        <ul>
+                            <li><strong>Self-Attention:</strong> Models spatiotemporal relationships within video</li>
+                            <li><strong>Cross-Attention (Text):</strong> Injects text prompt conditioning</li>
+                            <li><strong>Cross-Attention (Audio):</strong> Enables audio-visual synchronization</li>
+                            <li><strong>MoE FFN:</strong> Sparse expert processing for efficiency</li>
+                            <li><strong>Residual + LayerNorm:</strong> Stabilizes training</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Training vs Inference -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">⚙️</span>
+                        Training vs. Inference Systems
+                    </h2>
+
+                    <div class="highlight-box success">
+                        <h4>🎯 Critical Principle: Architecture Symmetry</h4>
+                        <p><strong>The model architecture is IDENTICAL in training and inference.</strong> Only the execution context differs (gradients, losses, sampling).</p>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card" style="border-left: 4px solid var(--danger);">
+                            <h4>⚙️ System 1: Training</h4>
+                            <ul>
+                                <li><strong>Mode:</strong> <code>model.train()</code></li>
+                                <li><strong>Gradients:</strong> Enabled</li>
+                                <li><strong>Dropout:</strong> Active</li>
+                                <li><strong>Output:</strong> Loss value</li>
+                                <li><strong>Checkpoint:</strong> ✍️ WRITES</li>
+                                <li><strong>Weights:</strong> Updated via backprop</li>
+                            </ul>
+                            <div style="margin-top: 15px;">
+                                <span class="tag red">Train Mode</span>
+                                <span class="tag red">Gradients ON</span>
+                            </div>
+                        </div>
+
+                        <div class="card" style="border-left: 4px solid var(--success);">
+                            <h4>🚀 System 2: Inference</h4>
+                            <ul>
+                                <li><strong>Mode:</strong> <code>model.eval()</code></li>
+                                <li><strong>Gradients:</strong> Disabled (<code>torch.no_grad()</code>)</li>
+                                <li><strong>Dropout:</strong> Disabled</li>
+                                <li><strong>Output:</strong> Generated video</li>
+                                <li><strong>Checkpoint:</strong> 📖 READS (read-only)</li>
+                                <li><strong>Weights:</strong> Frozen</li>
+                            </ul>
+                            <div style="margin-top: 15px;">
+                                <span class="tag green">Eval Mode</span>
+                                <span class="tag green">Gradients OFF</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flow-diagram">
+                        <div class="mermaid">
+graph LR
+    subgraph Training["⚙️ Training System"]
+        T1[Add Noise] --> T2[Forward Pass]
+        T2 --> T3[Predict Noise]
+        T3 --> T4[Loss + Backprop]
+        T4 --> T5[Update Weights]
+        T5 --> T6[💾 Save Checkpoint]
+    end
+    
+    subgraph Inference["🚀 Inference System"]
+        I1[📂 Load Checkpoint] --> I2[model.eval + no_grad]
+        I2 --> I3[Random Noise]
+        I3 --> I4[Sampling Loop 50×]
+        I4 --> I5[VAE Decode]
+        I5 --> I6[🎬 Output Video]
+    end
+    
+    T6 --> I1
+    
+    classDef train fill:#ffcdd2,stroke:#b71c1c
+    classDef infer fill:#c8e6c9,stroke:#1b5e20
+    class T1,T2,T3,T4,T5,T6 train
+    class I1,I2,I3,I4,I5,I6 infer
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cost & Timeline -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">💰</span>
+                        Cost & Timeline Breakdown
+                    </h2>
+
+                    <div class="cost-breakdown">
+                        <h3 style="margin-bottom: 20px; color: var(--primary);">📊 Training Cost Estimates (2026 Pricing)</h3>
+                        
+                        <div class="cost-item">
+                            <span>Research Prototype (1-4× A100)</span>
+                            <span>$2,000 - $20,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>MVP / Startup (64-224× H100)</span>
+                            <span>$50,000 - $250,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>Production Scale (500-2000× H100)</span>
+                            <span>$500,000 - $2,000,000+</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>Enterprise / Sora-Tier (5000+ GPUs)</span>
+                            <span>$5,000,000 - $50,000,000+</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>🎯 Recommended Starting Point (Open-Sora 2.0 Style)</span>
+                            <span>~$200,000</span>
+                        </div>
+                    </div>
+
+                    <div class="subsection">
+                        <h3>⏱️ Development Timeline</h3>
+                        
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-marker">1</div>
+                                <div class="timeline-content">
+                                    <h4>Phase 1: Infrastructure Setup (2-4 weeks)</h4>
+                                    <ul>
+                                        <li>Cloud GPU cluster provisioning (Lambda, RunPod, AWS)</li>
+                                        <li>Data pipeline construction (video ingestion, VAE encoding)</li>
+                                        <li>Codebase setup (Open-Sora, Diffusers base)</li>
+                                        <li><strong>Cost:</strong> $5,000 - $10,000</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-marker">2</div>
+                                <div class="timeline-content">
+                                    <h4>Phase 2: Model Training (4-8 weeks)</h4>
+                                    <ul>
+                                        <li>VAE pre-training or load pre-trained (1 week)</li>
+                                        <li>DiT + MoE training on 1M-10M clips (3-6 weeks)</li>
+                                        <li>Hyperparameter tuning & ablation studies (1-2 weeks)</li>
+                                        <li><strong>Cost:</strong> $100,000 - $200,000 (compute)</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-marker">3</div>
+                                <div class="timeline-content">
+                                    <h4>Phase 3: Evaluation & Optimization (2-4 weeks)</h4>
+                                    <ul>
+                                        <li>VBench quality evaluation</li>
+                                        <li>Inference optimization (distillation, caching)</li>
+                                        <li>Safety & moderation layer implementation</li>
+                                        <li><strong>Cost:</strong> $20,000 - $50,000</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-marker">4</div>
+                                <div class="timeline-content">
+                                    <h4>Phase 4: Deployment & Scaling (Ongoing)</h4>
+                                    <ul>
+                                        <li>Inference infrastructure (auto-scaling GPU pool)</li>
+                                        <li>CDN & storage for generated videos</li>
+                                        <li>Monitoring, A/B testing, retraining pipeline</li>
+                                        <li><strong>Cost:</strong> $200,000 - $800,000/year</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>💡 Cost-Saving Strategies</h4>
+                        <ul>
+                            <li><strong>Start with Pre-trained Foundations:</strong> Use open-source VAEs (HunyuanVideo, SVD) → 99% cost reduction</li>
+                            <li><strong>Leverage MoE Efficiency:</strong> 3-5× inference speedup vs. dense models</li>
+                            <li><strong>Use Cloud Spot Instances:</strong> Save 60-90% vs. on-demand pricing</li>
+                            <li><strong>Optimize Data, Not Just Model:</strong> High-quality curated data &gt; massive noisy data</li>
+                            <li><strong>Distill for Inference:</strong> Train large MoE teacher → distill to smaller dense student</li>
+                        </ul>
+                    </div>
+
+                    <div class="subsection">
+                        <h3>📈 Inference Cost Per Video</h3>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Resolution</th>
+                                    <th>Duration</th>
+                                    <th>Steps</th>
+                                    <th>GPU</th>
+                                    <th>Cost/Video</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>256px</td>
+                                    <td>2 sec</td>
+                                    <td>50</td>
+                                    <td>H100</td>
+                                    <td>$0.01 - $0.03</td>
+                                </tr>
+                                <tr>
+                                    <td>768px</td>
+                                    <td>5 sec</td>
+                                    <td>50</td>
+                                    <td>H100</td>
+                                    <td>$0.05 - $0.10</td>
+                                </tr>
+                                <tr>
+                                    <td>1080px</td>
+                                    <td>10 sec</td>
+                                    <td>50</td>
+                                    <td>H100</td>
+                                    <td>$0.15 - $0.30</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4"><strong>With Optimization (Distillation + Caching)</strong></td>
+                                    <td><strong>$0.01 - $0.05</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Common Pitfalls -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">⚠️</span>
+                        Common Pitfalls & Mitigations
+                    </h2>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pitfall</th>
+                                <th>Consequence</th>
+                                <th>Mitigation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Architecture mismatch</strong> between train/inference</td>
+                                <td>Checkpoint loading errors, silent failures</td>
+                                <td>Use same model class; validate state_dict keys</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Forgetting model.eval()</strong> in inference</td>
+                                <td>Dropout/BatchNorm cause stochastic output</td>
+                                <td>Always call <code>model.eval()</code> before inference</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Not disabling gradients</strong></td>
+                                <td>3-4× memory overhead, slower inference</td>
+                                <td>Wrap inference in <code>torch.no_grad()</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Training MoE without load balancing</strong></td>
+                                <td>Expert collapse, poor convergence</td>
+                                <td>Include auxiliary load balancing loss</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Using raw pixels instead of latents</strong></td>
+                                <td>Prohibitively high compute, poor scaling</td>
+                                <td>Always use pre-trained VAE for compression</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Training text encoder from scratch</strong></td>
+                                <td>Wasted compute, poor text alignment</td>
+                                <td>Use frozen, pre-trained encoders (T5, CLIP)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Expecting V-JEPA to improve generation</strong></td>
+                                <td>Extra complexity, marginal quality gains</td>
+                                <td>Skip V-JEPA; initialize from image diffusion weights</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">🎯</span>
+                        Recommendations & Next Steps
+                    </h2>
+
+                    <div class="grid-2">
+                        <div class="card" style="border: 2px solid var(--success);">
+                            <h4>✅ Do This</h4>
+                            <ul>
+                                <li>Start with pre-trained VAE (Stable Video Diffusion)</li>
+                                <li>Initialize DiT from image diffusion weights (FLUX, SDXL)</li>
+                                <li>Train with standard diffusion loss + MoE</li>
+                                <li>Use 192-224× H100 for MVP (~$200K budget)</li>
+                                <li>Implement proper checkpoint discipline</li>
+                                <li>Focus on data quality over quantity</li>
+                            </ul>
+                        </div>
+
+                        <div class="card" style="border: 2px solid var(--danger);">
+                            <h4>❌ Avoid This</h4>
+                            <ul>
+                                <li>Training text encoder from scratch</li>
+                                <li>Using raw pixels without VAE compression</li>
+                                <li>Expecting V-JEPA to solve generation quality</li>
+                                <li>Forgetting model.eval() in inference</li>
+                                <li>Updating checkpoints during inference</li>
+                                <li>Assuming MoE routes by frame/location</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box success">
+                        <h4>🚀 Recommended Path for Your Project</h4>
+                        <ol style="margin-left: 25px; margin-top: 15px;">
+                            <li><strong>Phase 1 (Learn):</strong> $2K-$5K - Rent 2-4× A100/H100, train tiny DiT (100M params) on 10K clips</li>
+                            <li><strong>Phase 2 (Prototype):</strong> $20K-$50K - Scale to 32-64 GPUs for 1B-param DiT+MoE on 1M clips</li>
+                            <li><strong>Phase 3 (Decide):</strong> If results promising → raise funding for $200K MVP; if not → iterate or pivot</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- References -->
+                <div class="section">
+                    <h2 class="section-title">
+                        <span class="icon">📚</span>
+                        References & Resources
+                    </h2>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <h4>📄 Key Papers</h4>
+                            <ul>
+                                <li>Peebles & Xie (2023): <em>Scalable Diffusion Models with Transformers (DiT)</em></li>
+                                <li>Fedus et al. (2022): <em>Switch Transformers: Scaling to Trillion Parameter Models</em></li>
+                                <li>Assran et al. (2023): <em>Self-Supervised Learning with JEPA</em></li>
+                                <li>Blattmann et al. (2023): <em>Stable Video Diffusion</em></li>
+                            </ul>
+                        </div>
+
+                        <div class="card">
+                            <h4>🔗 Code & Tools</h4>
+                            <ul>
+                                <li><a href="https://github.com/hpcaitech/Open-Sora" target="_blank">Open-Sora 2.0</a> - Full training codebase</li>
+                                <li><a href="https://github.com/huggingface/diffusers" target="_blank">Hugging Face Diffusers</a> - Pre-built DiT/VAE components</li>
+                                <li><a href="https://github.com/microsoft/tutel" target="_blank">Tutel</a> - Efficient MoE kernels</li>
+                                <li><a href="https://github.com/Vchitect/VBench" target="_blank">VBench</a> - Video quality evaluation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <p><strong> DiT + MoE Video Generator Architecture Report</strong></p>
+                <p>Version 1.0 | March 2026 | Research Grade</p>
+                <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">
+                    This report reflects architectural best practices as of early 2026. The field is rapidly evolving; continuous evaluation of new methods is recommended.
+                </p>
+                <p style="margin-top: 15px; font-size: 0.9rem;">
+                    Prepared by: AI Research Assistant | For inquiries: Request follow-up analysis
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Initialize Mermaid -->
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>
